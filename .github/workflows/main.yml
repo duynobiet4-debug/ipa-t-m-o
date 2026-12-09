@@ -1,29 +1,43 @@
-- name: Install XcodeGen
-    run: brew install xcodegen
+name: Build Unsigned IPA
 
-  - name: Generate Xcode project
-    run: xcodegen generate
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
 
-  - name: Build unsigned .app
-    run: |
-      xcodebuild -project FPSCrosshair.xcodeproj \
-        -scheme FPSCrosshair \
-        -configuration Release \
-        -sdk iphoneos \
-        -derivedDataPath build \
-        CODE_SIGN_IDENTITY="" \
-        CODE_SIGNING_REQUIRED=NO \
-        CODE_SIGNING_ALLOWED=NO \
-        clean build
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
 
-  - name: Package .ipa
-    run: |
-      mkdir -p Payload
-      cp -r build/Build/Products/Release-iphoneos/FPSCrosshair.app Payload/
-      zip -r FPSCrosshair-unsigned.ipa Payload
+      - name: Install XcodeGen
+        run: brew install xcodegen
 
-  - name: Upload IPA
-    uses: actions/upload-artifact@v4
-    with:
-      name: FPSCrosshair-IPA
-      path: FPSCrosshair-unsigned.ipa
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build unsigned .app
+        run: |
+          xcodebuild -project FPSCrosshair.xcodeproj \
+            -scheme FPSCrosshair \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            clean build
+
+      - name: Package .ipa
+        run: |
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/FPSCrosshair.app Payload/
+          zip -r FPSCrosshair-unsigned.ipa Payload
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: FPSCrosshair-IPA
+          path: FPSCrosshair-unsigned.ipa
